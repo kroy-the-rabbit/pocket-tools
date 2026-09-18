@@ -20,6 +20,10 @@ Three panes: the systems on the card, the games in each, and the cheats for the
 selected game. Tick what you want and press **Send to Pocket**. The file next to
 the ROM *is* the state, so what you see is what the handheld will do.
 
+Game Boy and Game Boy Color also have a **Slot** column, matching **Cheat
+slot 1** and **Cheat slot 2** in the core menu. Click there to give a row its
+own switch; ticked rows run whenever **Cheats enabled** is on.
+
 ![The picker, with a cartridge selected and its cheats listed](docs/screenshot.png)
 
 That is a cartridge rather than a ROM, which is why the status line is red: nine
@@ -57,7 +61,7 @@ here, so a newly tagged core appears without this list having to be edited.
 |---|---|
 | Picking cheats for Game Boy, Game Boy Color, Game Boy Advance, PC Engine, PC Engine CD, Game Gear, Master System | **works** |
 | SG-1000 ROMs and local cheat files | **supported**, no downloadable cheat database; cheats not hardware-qualified |
-| Reading your ticks back off the card next time | **works** |
+| Reading your ticks and slots back off the card next time | **works** |
 | Installing and updating the cores | **works** |
 | Reporting which boot ROMs the card is missing | **works** |
 | Fetching the libretro cheat database | **works** |
@@ -314,12 +318,14 @@ cannot see the cartridge.
    fire; a code that matches is aimed where its author meant.
 4. **Back the save up first**, if the game has one you care about.
 5. **Check it took.** Tick **Show cheats** in the core menu. The Game Boy cores
-   draw the names of the enabled cheats over the picture, headed with the counts
-   and with `CARTRIDGE` or `ROM FILE`. An empty overlay means the file never
-   loaded, which is a different problem from a wrong code.
+   draw both slots over the picture by name, each marked ON or OFF, headed
+   with the counts and with `CARTRIDGE` or `ROM FILE`. An empty overlay means
+   the file never loaded, which is a different problem from a wrong code.
+   Tick **Cheats enabled**, and **Cheat slot 1** or **Cheat slot 2** for a
+   slot; all are off at every launch.
 
-If a game misbehaves, turn the cheats off before assuming the cartridge is at
-fault: **Cheats enabled** in the core menu is a single global switch.
+If a game misbehaves, untick **Cheats enabled** before assuming the cartridge
+is at fault.
 
 ---
 

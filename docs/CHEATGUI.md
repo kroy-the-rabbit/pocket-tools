@@ -162,7 +162,8 @@ to avoid.
 
 Three panes: the systems on the card, the games in the selected system, and the
 cheats for the selected game. Tick the ones you want and press **Send to
-Pocket**.
+Pocket**. Game Boy and Game Boy Color number two slots instead; see
+[Two slots](#two-slots-on-game-boy-and-game-boy-color).
 
 **Game Boy**, **Game Boy Color**, **Game Boy Advance**, **PC Engine**,
 **PC Engine CD**, **Game Gear**, **Master System** and **SG-1000** are listed.
@@ -626,6 +627,35 @@ in the matched libretro file (hand-written, or from another source), it is shown
 in green marked *already installed* and starts ticked, so saving cannot quietly
 throw away work.
 
+**Several sources at once.** **Change source...** is a list of tick boxes;
+every ticked file's cheats are listed together, in that order, and the set
+is remembered. A cheat that was selected from a file no longer ticked stays,
+marked with the file it came from. Rows with exactly the same codes are one
+cheat: ticking or slotting one marks them all, and the file gets it once.
+
+## Two slots on Game Boy and Game Boy Color
+
+**Cheats enabled** in the core menu switches everything. Under it, the first
+cheat in the file also needs **Cheat slot 1** and the second **Cheat slot
+2**; every cheat after them runs whenever **Cheats enabled** is on. All off at
+every launch. The **Slot** column holds the slot number; the tick column is
+the rest.
+
+- Click in the Slot column: the first free slot, or slot 2 when both are
+  taken. On a numbered row: the other slot, swapping; from slot 2, off.
+- Click the tick: on after the slots, or off. On a numbered row: off.
+- The status line names both slots and counts the ticked rest.
+- An empty slot is filled by the next cheat in the file when sent; the
+  status line says which.
+- The overlay shows 20 characters of a slot's name; the status line shows
+  the cut.
+- `XX` placeholders never take a slot.
+- The file stays libretro `cheatN_desc/_code/_enable` with `_enable = true`;
+  the core ignores the key. Limits: 32 cheats, 32 codes.
+
+The core change is pending in pocket-gbc; `6f9c453` has the two slots and no
+global switch.
+
 **Your own cheat files.** An update replaces the libretro database wholesale, so
 anything added inside it is lost the next time you press Update. Put yours in
 `~/.local/share/pocket-cheats/cht/` instead, which is outside it, named after
@@ -650,11 +680,11 @@ up, the source line will say *(pinned)*; **Change source...** repoints it.
 **Matching prefers the same release.** Titles alone decide the match, which
 leaves dozens of files tied for a popular game, so the region and variant tags
 break the tie: a ROM tagged `(USA, Australia)` lands on the cheat file with the
-same tags rather than on whichever name is shortest. **Change source...** picks a
-different file and remembers it in `~/.config/pocket-cheats/prefs.json`.
+same tags rather than on whichever name is shortest. **Change source...** picks
+different files and remembers them in `~/.config/pocket-cheats/prefs.json`.
 
 Cheats whose codes are `XX`-style placeholders are greyed out and cannot be
-ticked: they carry no usable value, and the core drops them.
+ticked or given a slot: they carry no usable value, and the core drops them.
 
 **The whole file is listed, not the part the core would read.** The core takes
 the first 32 codes, but that is a limit on what you can send, not on what you

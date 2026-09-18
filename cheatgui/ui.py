@@ -3,7 +3,8 @@
 
 Three panes, left to right: systems on the card, games in the selected system,
 cheats for the selected game. The tick state of the cheat list is exactly what
-will be written, and what is already on the card starts ticked.
+will be written, and what is already on the card starts ticked. Game Boy and
+Game Boy Color also have a Slot column for the core's two menu-switched slots.
 
 Each cheat also shows how the core makes it take effect, because the two ways
 do not behave the same. A GameShark code is written into RAM once a frame, so
@@ -295,14 +296,16 @@ class App(ttk.Frame):
                                      command=self.change_source, state="disabled")
         self.source_btn.grid(row=0, column=1)
 
-        cols = ("desc", "how", "codes")
+        cols = ("slot", "desc", "how", "codes")
         self.cheats = ttk.Treeview(right, columns=cols, show="tree headings",
                                    selectmode="none")
         self.cheats.heading("#0", text="")
+        self.cheats.heading("slot", text="Slot")
         self.cheats.heading("desc", text="Cheat")
         self.cheats.heading("how", text="Applied")
         self.cheats.heading("codes", text="Addresses")
         self.cheats.column("#0", width=34, stretch=False, anchor="center")
+        self.cheats.column("slot", width=40, stretch=False, anchor="center")
         self.cheats.column("desc", width=230)
         self.cheats.column("how", width=64, stretch=False, anchor="center")
         self.cheats.column("codes", width=160)
@@ -327,9 +330,14 @@ class App(ttk.Frame):
         bottom.columnconfigure(0, weight=1)
         self.meter = meter.Meter(bottom, writer.MAX_CODES)
         self.meter_platform = ""
+        self.slots_platform = ""
         self.meter.grid(row=0, column=0, sticky="w")
         self.status = ttk.Label(bottom, text="")
         self.status.grid(row=1, column=0, columnspan=4, sticky="w", pady=(4, 0))
+        # unwrapped text widens the pane and reflows the window
+        right.bind("<Configure>", lambda e: (
+            self.status.configure(wraplength=max(200, e.width - 8)),
+            self.applied_note.configure(wraplength=max(200, e.width - 8))))
         ttk.Button(bottom, text="None", width=6,
                    command=lambda: self.set_all(False)).grid(row=0, column=1, padx=2)
         ttk.Button(bottom, text="All", width=5,
@@ -1741,6 +1749,18 @@ class App(ttk.Frame):
             text="Remove from Pocket" if removing else "Send to Pocket",
             width=19 if removing else 16)
 
+    def retune_slots(self, platform: str) -> None:
+        """Show the Slot column only where the core has slots."""
+        if platform == self.slots_platform:
+            return
+        self.slots_platform = platform
+        if cheatfile.slots(platform):
+            self.cheats.heading("slot", text="Slot")
+            self.cheats.column("slot", width=40, minwidth=40, stretch=False)
+        else:
+            self.cheats.heading("slot", text="")
+            self.cheats.column("slot", width=0, minwidth=0, stretch=False)
+
     def retune_meter(self, platform: str) -> None:
         """The code store is the core's, so its size follows the system."""
         if platform == self.meter_platform:
@@ -1800,10 +1820,12 @@ class App(ttk.Frame):
                 # wrote, and there is nothing on screen to say why
                 marks.append("pinned")
             mark = ("  (" + ", ".join(marks) + ")") if marks else ""
-            label = "source: " + os.path.basename(v.source) + mark
+            label = ("source: " + " + ".join(os.path.basename(s)
+                                              for s in v.sources) + mark)
         else:
             label = "no matching cheat file found"
         self.source_label.config(text=label)
+        self.retune_slots(v.platform)
         with timing.stage("fill the cheat pane", f"{len(v.entries)} rows"):
             for i, e in enumerate(v.entries):
                 tags = []
@@ -1811,14 +1833,20 @@ class App(ttk.Frame):
                     tags.append("extra")
                 if e.placeholder:
                     tags.append("dead")
-                desc = e.desc + ("   (already installed)" if not e.in_library
-                                 else "")
+                desc = e.desc + (f"   ({e.origin})" if e.origin else "")
                 self.cheats.insert("", "end", iid=str(i),
                                    text=TICK if e.enabled else UNTICK,
-                                   values=(desc, e.applied,
+                                   values=(str(e.slot) if e.slot else "", desc,
+                                           e.applied,
                                            e.summary or "no usable code"),
                                    tags=tuple(tags))
         self.update_status()
+
+    def remark(self) -> None:
+        """Redraw every tick and slot number."""
+        for i, e in enumerate(self.view.entries):
+            self.cheats.item(str(i), text=TICK if e.enabled else UNTICK)
+            self.cheats.set(str(i), "slot", str(e.slot) if e.slot else "")
 
     def update_status(self) -> None:
         v = self.view
@@ -1830,7 +1858,13 @@ class App(ttk.Frame):
         codes = sum(len(e.group.codes) for e in v.enabled)
         self.meter.set(codes)
         written, patched = v.applied_counts
-        msg = f"{len(v.enabled)} of {len(v.entries)} cheats on"
+        if v.slots:
+            msg = "   ".join(
+                f"slot {n}: " + (e.desc if e is not None else "empty")
+                for n, e in ((n, v.in_slot(n)) for n in range(1, v.slots + 1)))
+            msg += f"   {len(v.ticked)} of {len(v.entries)} cheats on"
+        else:
+            msg = f"{len(v.enabled)} of {len(v.entries)} cheats on"
         if len(cheatfile.mechanisms(v.platform)) >= 2 and (written or patched):
             msg += f" ({written} written, {patched} patched)"
         if not cheatfile.decoded(v.platform):
@@ -1853,9 +1887,13 @@ class App(ttk.Frame):
         # write to an address that may hold something else entirely.
         if isinstance(v.game, carts.Cartridge) and written:
             problems.append(f"{written} written codes: unverifiable on a cartridge")
+        notes = v.notes
         if problems:
             msg += "   " + "; ".join(problems)
-        self.status.config(text=msg, foreground="#a00" if problems else "#000")
+        if notes:
+            msg += "   " + "; ".join(notes)
+        self.status.config(text=msg, foreground=FAULT if problems
+                           else LESSER if notes else "#000")
 
     # --------------------------------------------------------------- editing --
     def on_click(self, event) -> None:
@@ -1865,21 +1903,26 @@ class App(ttk.Frame):
         if not row:
             return
         entry = self.view.entries[int(row)]
-        if entry.placeholder:
-            self.status.config(
-                text="that cheat has no usable code (a XX-style modifier)",
-                foreground="#a00")
+        col = self.cheats.identify_column(event.x)
+        if self.view.slots and self.cheats.column(col, "id") == "slot":
+            why = self.view.step(entry)
+        else:
+            why = self.view.toggle(entry)
+        self.remark()
+        if why:
+            self.status.config(text=why, foreground=FAULT)
             return
-        entry.enabled = not entry.enabled
-        self.cheats.item(row, text=TICK if entry.enabled else UNTICK)
         self.update_status()
 
     def set_all(self, on: bool) -> None:
         if self.view is None:
             return
-        for e in self.view.entries:
-            if not e.placeholder:
-                e.enabled = on
+        if not on:
+            self.view.clear()
+        else:
+            for e in self.view.entries:
+                if not e.placeholder and not e.slot:
+                    e.enabled = True
         self.refresh_cheats()
 
     def change_source(self) -> None:
@@ -1902,7 +1945,9 @@ class App(ttk.Frame):
             if not messagebox.askyesno(
                     "Remove from Pocket",
                     f"Remove {os.path.basename(v.game.cht_path)} from the card?"
-                    "\n\nNothing is ticked, so this game will have no cheats."
+                    "\n\n" + ("Both slots are empty"
+                                if v.slots else "Nothing is ticked")
+                    + ", so this game will have no cheats."
                     " A copy is kept beside it as .cht.bak."):
                 return
         def write():
@@ -4015,56 +4060,76 @@ class RemoveDialog(tk.Toplevel):
 
 
 class Chooser(tk.Toplevel):
-    """Pick which cheat file a game uses, and remember it."""
+    """Tick which cheat files a game uses, and remember them."""
 
     def __init__(self, app: App, view: model.GameView) -> None:
         super().__init__(app)
         self.app, self.view = app, view
-        self.title("Cheat source")
+        self.title("Cheat sources")
         self.transient(app)
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
 
         ttk.Label(self, text=view.game.name, padding=8).grid(row=0, column=0,
                                                              sticky="w")
-        self.list = tk.Listbox(self, width=78, height=12)
-        self.list.grid(row=1, column=0, sticky="nsew", padx=8)
+        self.tree = ttk.Treeview(self, columns=("score", "file"),
+                                 show="tree headings", selectmode="none",
+                                 height=12)
+        self.tree.heading("#0", text="")
+        self.tree.heading("score", text="Match")
+        self.tree.heading("file", text="File")
+        self.tree.column("#0", width=34, stretch=False, anchor="center")
+        self.tree.column("score", width=60, stretch=False, anchor="center")
+        self.tree.column("file", width=560)
+        self.tree.grid(row=1, column=0, sticky="nsew", padx=8)
+        self.tree.bind("<Button-1>", self.on_click)
+        self.paths: list[str] = []
+        listed = {c.path for c in view.alternates}
+        for path in view.sources:
+            if path not in listed:
+                self.add(path, "", True)
         for c in view.alternates:
-            mark = "* " if c.local else "  "
-            self.list.insert("end",
-                             f"{mark}{c.score:.2f}  {os.path.basename(c.path)}")
-        if view.alternates:
-            self.list.selection_set(0)
+            self.add(c.path, ("* " if c.local else "") + f"{c.score:.2f}",
+                     c.path in view.sources)
 
         row = ttk.Frame(self, padding=8)
         row.grid(row=2, column=0, sticky="ew")
-        ttk.Button(row, text="Use this", command=self.choose).pack(side="right")
+        ttk.Button(row, text="Use ticked", command=self.choose).pack(side="right")
         ttk.Button(row, text="Cancel", command=self.destroy).pack(side="right", padx=4)
         self.browse_btn = ttk.Button(row, text="Browse .cht...",
                                      command=self.browse)
         self.browse_btn.pack(side="left", padx=(0, 6))
-        # Not in the list above because nothing matches it: an archive is a
-        # file you went and got, not a database entry, so it is chosen rather
-        # than ranked.
         self.arc_btn = ttk.Button(row, text="From a GameHacking zip...",
                                   width=26, command=self.from_archive)
         self.arc_btn.pack(side="left")
         if view.platform not in mister.PLATFORMS:
-            # The records are gba_cheats words. There is nothing to apply on a
-            # Game Boy, and offering it would be a lie.
             self.arc_btn.state(["disabled"])
 
-    def use(self, path: str) -> None:
-        model.pin(self.view.game, path)
-        self.app.view = model.load(self.view.game, source=path)
+    def add(self, path: str, score: str, on: bool) -> None:
+        self.tree.insert("", "end", iid=str(len(self.paths)),
+                         text=TICK if on else UNTICK,
+                         values=(score, os.path.basename(path)))
+        self.paths.append(path)
+
+    def on_click(self, event) -> None:
+        iid = self.tree.identify_row(event.y)
+        if iid:
+            on = str(self.tree.item(iid, "text")).startswith(TICK)
+            self.tree.item(iid, text=UNTICK if on else TICK)
+
+    def ticked(self) -> list[str]:
+        return [self.paths[int(i)] for i in self.tree.get_children()
+                if str(self.tree.item(i, "text")).startswith(TICK)]
+
+    def use(self, paths: list[str]) -> None:
+        model.pin(self.view.game, paths)
+        self.app.view = model.carry(
+            self.view, model.load(self.view.game, source=paths or None))
         self.app.refresh_cheats()
         self.destroy()
 
     def choose(self) -> None:
-        sel = self.list.curselection()
-        if not sel:
-            return
-        self.use(self.view.alternates[sel[0]].path)
+        self.use(self.ticked())
 
     def browse(self) -> None:
         """Choose a local text file, including for a system with no database."""
@@ -4078,7 +4143,7 @@ class Chooser(tk.Toplevel):
                 raise ValueError("Choose a .cht text file.")
             if not writer.load_library(path, self.view.platform):
                 raise ValueError("No cheats found in this file.")
-            self.use(path)
+            self.use(self.ticked() + [path])
         except (OSError, ValueError) as e:
             messagebox.showerror("Cheat source", str(e), parent=self)
 
@@ -4106,7 +4171,7 @@ class Chooser(tk.Toplevel):
                   "\n\nUse this archive?")
         if not messagebox.askyesno("Cheat source", note, parent=self):
             return
-        self.use(path)
+        self.use(self.ticked() + [path])
 
 
 def set_icon(root: tk.Tk) -> None:

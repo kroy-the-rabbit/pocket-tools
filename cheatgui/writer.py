@@ -9,6 +9,9 @@ Only the chosen cheats are written. The core reads the first 32 cheats in a file
 regardless of their enable flag, so handing it a 100-cheat libretro file would
 truncate before reaching the one you wanted.
 
+Game Boy and Game Boy Color are written in slot order, slots first, as the
+caller hands them.
+
 Game Boy Advance writes two files, and this is the only place that has to know
 it. The older v0.9999 core reads only `<rom>.chtbin`, packed 128-bit entries. The
 current core reads that or the `.cht`, and only the `.cht` carries the names
@@ -79,6 +82,7 @@ def load_installed(game_cht: str, platform: str) -> set[tuple]:
 
 
 def render(groups: list) -> str:
+    """The file, in the order given."""
     lines = [f"cheats = {len(groups)}", ""]
     for i, g in enumerate(groups):
         desc = (g.desc or f"Cheat {i + 1}").replace('"', "'")

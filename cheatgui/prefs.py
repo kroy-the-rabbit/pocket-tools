@@ -115,7 +115,7 @@ def all_sources() -> dict:
     return dict(_load().get("sources", {}))
 
 
-def set_source_key(key: str, cht_path: str) -> None:
+def set_source_key(key: str, cht_path) -> None:
     """Repoint one pin, by the key it is already stored under.
 
     Separate from set_source because that one derives the key from a ROM path,
@@ -127,20 +127,38 @@ def set_source_key(key: str, cht_path: str) -> None:
     _save(data)
 
 
+def as_list(value) -> list[str]:
+    """A stored pin as a list: one path is kept as a string, several as a list."""
+    if not value:
+        return []
+    return [value] if isinstance(value, str) else list(value)
+
+
+def get_sources(rom_path: str) -> list[str]:
+    """The cheat files the user pinned for this ROM, in order."""
+    return as_list(_load().get("sources", {}).get(os.path.basename(rom_path)))
+
+
 def get_source(rom_path: str) -> str | None:
-    """The cheat file the user pinned for this ROM, if any."""
-    return _load().get("sources", {}).get(os.path.basename(rom_path))
+    """The first pinned cheat file for this ROM, if any."""
+    paths = get_sources(rom_path)
+    return paths[0] if paths else None
 
 
-def set_source(rom_path: str, cht_path: str | None) -> None:
+def set_sources(rom_path: str, paths) -> None:
     data = _load()
     sources = data.setdefault("sources", {})
     key = os.path.basename(rom_path)
-    if cht_path is None:
+    paths = as_list(paths)
+    if not paths:
         sources.pop(key, None)
     else:
-        sources[key] = cht_path
+        sources[key] = paths[0] if len(paths) == 1 else paths
     _save(data)
+
+
+def set_source(rom_path: str, cht_path: str | None) -> None:
+    set_sources(rom_path, cht_path)
 
 
 def get_save_name(sha1: str) -> str | None:

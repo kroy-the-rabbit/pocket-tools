@@ -66,6 +66,13 @@ MECHANISMS = {
     **{p: ("poke", "patch") for p in SEGA},
 }
 
+# Menu-switched slots: the first N cheats in the file. Placeholder-only
+# cheats take no slot; chtparse drops them.
+SLOTS = {"gb": 2, "gbc": 2}
+
+# Name characters the overlay draws per slot, from cheat_osd.sv.
+SLOT_NAME_CHARS = 20
+
 # What the core can hold. No limit is claimed for a system whose core has not
 # defined one; making a number up would put it on screen with nothing checking
 # it. The Game Boy figures come from cheatcodes.sv.
@@ -102,6 +109,11 @@ def mechanisms(platform: str) -> tuple[str, ...]:
 def limits(platform: str) -> Optional[tuple[int, int]]:
     """(cheats, codes) the core can hold, or None if that is not known."""
     return LIMITS.get(platform)
+
+
+def slots(platform: str) -> int:
+    """Menu-switched slots ahead of the ticked rest, or 0."""
+    return SLOTS.get(platform, 0)
 
 
 # --------------------------------------------------------------- opaque form --

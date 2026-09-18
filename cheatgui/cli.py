@@ -42,5 +42,7 @@ def main(argv: list[str]) -> int:
                   f"{len(v.entries):>3} avail  {how:>8}  {src[:44]}")
             if verbose:
                 for e in v.enabled:
-                    say.out(f"        {e.applied:<8} {e.desc[:44]:<46} {e.summary}")
+                    slot = f"slot {e.slot} " if e.slot else ""
+                    say.out(f"        {slot}{e.applied:<8} {e.desc[:44]:<46} "
+                            f"{e.summary}")
     return 0
