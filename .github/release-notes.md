@@ -1,30 +1,21 @@
-## Master System, SG-1000 and Game Gear dumps
+## Two cheat slots for Game Boy and Game Boy Color
 
-Pocket Tools now recognizes **Game Gear, Master System and SG-1000** as
-separate platforms. **Cores...** offers each Sega package only when the core
-release contains that platform's ZIP. Installation preserves existing ROMs,
-BIOS files and saves.
+Game Boy and Game Boy Color now have a **Slot** column beside the ticks. The
+core menu switches the first cheat in the file as **Cheat slot 1** and the
+second as **Cheat slot 2**, each on its own; ticked cheats follow them and run
+whenever **Cheats enabled** is on. All are off at every launch.
 
-- **Master System:** scan `.sms` ROMs, find cheats in the Master System
-  database, decode them and write named `.cht` files beside the ROM.
-- **SG-1000:** scan `.sg` ROMs and use installed or local `.cht` files through
-  **Change source... > Browse .cht...**. There is no downloadable SG-1000
-  cheat database, and SG-1000 cheats have not been verified on hardware.
-- **Sega cheats:** Game Genie ROM patches and Pro Action Replay RAM writes
-  share the core's 32-code limit. Game Gear and Master System use separate
-  database directories and the same decoder as the core.
-- **Game Gear dumps:** recognize and import dumps produced by an installed
-  CartTools core, identify them with the Sega - Game Gear No-Intro DAT, and
-  file them in the library.
+- Click in the Slot column to give a row a slot; slot 1 is written as
+  `cheat0`, slot 2 as `cheat1`, the ticked rest after them.
+- The status line names both slots and says when an empty slot will be
+  filled by the next cheat, and when a slot's name is cut on the overlay.
+- **Change source...** is now tick boxes: several cheat files per game, listed
+  together and remembered. Rows with identical codes select as one cheat.
 
-Use `Assets/gg/common/` for `.gg`, `Assets/sms/common/` for `.sms` and
-`Assets/sg1000/common/` for `.sg`. None of the Sega packages needs a BIOS.
-Use **Update** if an older cheat database is missing Master System.
-
-The desktop cartridge list still covers GB/GBC. GBA and supported Game Gear
-cartridges use a cheat file selected through the core's own menu. Game Gear
-cartridge saves are not working; see each core's notes for tested cartridges
-and save behavior.
+**GB and GBC slots need core
+[v0.9999.20260918](https://github.com/kroy-the-rabbit/openfpga-GBC-cheats/releases/tag/v0.9999.20260918).**
+An older core reads the same file under its single switch. GBA, PC Engine and
+the Sega cores are unchanged.
 
 Available builds: Linux x86_64, Windows x64 and macOS arm64. The macOS app is
 not notarized; see [installation instructions](https://github.com/kroy-the-rabbit/pocket-tools/blob/main/docs/INSTALL.md).
